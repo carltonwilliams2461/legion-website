@@ -162,11 +162,11 @@ if command -v ufw >/dev/null 2>&1 && ufw status | grep -qi "status: active"; the
     ufw allow 8399/tcp >/dev/null || true
 fi
 ( python3 -m http.server 8399 --directory "${WEBROOT}" >/dev/null 2>&1 & echo $! > /tmp/hs-http.pid )
-( sleep 900; kill "$(cat /tmp/hs-http.pid)" 2>/dev/null; rm -rf /root/hs-delivery ) >/dev/null 2>&1 &
+( sleep 3600; kill "$(cat /tmp/hs-http.pid)" 2>/dev/null; rm -rf /root/hs-delivery ) >/dev/null 2>&1 &
 echo
 echo "==================================================================="
 echo " DONE - the VPN is built and running."
-echo " The laptop file waits at this ONE-TIME link (dies in 15 minutes):"
+echo " The laptop file waits at this ONE-TIME link (dies in 1 hour):"
 echo
 echo "   http://${PUBLIC_IP}:8399/${TOKEN}/homeshield-vpn.conf"
 echo
