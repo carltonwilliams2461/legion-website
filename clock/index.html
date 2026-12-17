@@ -13,20 +13,278 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Legion Clock">
 <style>
-  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#ffffff;color:#14213d;text-align:center;padding:32px 18px;}
-  img.logo{width:min(420px,88vw);height:auto;}
-  h1{font-size:26px;margin:18px 0 6px;color:#0e3a9c;letter-spacing:.5px;}
-  p{font-size:16px;color:#444;margin:6px 0 22px;}
-  a.btn{display:block;margin:0 auto;max-width:420px;background:#2e9e4f;color:#fff;font-size:22px;font-weight:bold;text-decoration:none;padding:20px 10px;border-radius:12px;}
-  p.small{font-size:13px;color:#777;margin-top:26px;}
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#ffffff;color:#14213d;text-align:center;padding:28px 18px 40px;}
+  img.logo{width:min(360px,84vw);height:auto;}
+  #workerName{font-size:30px;font-weight:bold;margin:16px 0 2px;color:#0e3a9c;}
+  #workerCompany{font-size:16px;color:#444;margin:0 0 6px;}
+  #statusLine{font-size:18px;font-weight:bold;margin:14px 0 4px;color:#14213d;min-height:24px;}
+  #elapsed{font-size:34px;font-weight:bold;color:#0e3a9c;font-variant-numeric:tabular-nums;min-height:42px;margin:2px 0 6px;}
+  button.punch{display:block;width:100%;max-width:440px;margin:18px auto 6px;border:none;border-radius:14px;color:#fff;font-size:26px;font-weight:bold;padding:24px 10px;min-height:76px;cursor:pointer;letter-spacing:.5px;}
+  button.punch:active{filter:brightness(.88);}
+  button.punch:disabled{opacity:.55;cursor:default;}
+  #btnIn{background:#2e9e4f;}
+  #btnOut{background:#0e3a9c;}
+  #msg{font-size:15px;color:#444;min-height:20px;margin:8px 0 0;}
+  h2.recordTitle{font-size:18px;color:#0e3a9c;margin:30px 0 10px;letter-spacing:.5px;}
+  ul#record{list-style:none;margin:0 auto;padding:0;max-width:440px;text-align:left;}
+  ul#record li{padding:11px 14px;border-bottom:1px solid #d8dee9;font-size:16px;display:flex;justify-content:space-between;}
+  ul#record li .actIn{color:#2e9e4f;font-weight:bold;}
+  ul#record li .actOut{color:#0e3a9c;font-weight:bold;}
+  ul#record li .pend{color:#8a6d00;font-size:13px;font-weight:bold;}
+  p.small{font-size:13px;color:#777;margin-top:34px;}
+  p.small a{color:#555;}
+  /* setup */
+  #setup{max-width:440px;margin:10px auto;text-align:left;}
+  #setup p.once{text-align:center;color:#444;font-size:16px;}
+  #setup label{display:block;font-weight:bold;margin:16px 0 6px;font-size:15px;color:#14213d;}
+  #setup input{width:100%;font-size:18px;padding:13px;border:2px solid #0e3a9c;border-radius:10px;}
+  #btnSave{background:#0e3a9c;margin-top:24px;}
+  .hidden{display:none !important;}
 </style>
 </head>
 <body>
   <img class="logo" src="/clock/logo.png" alt="Legion Construction Services LLC">
-  <h1>TIME CLOCK</h1>
-  <p>Legion Construction Services LLC crew clock.</p>
-  <a class="btn" href="https://legionconstructionservicesl.sharepoint.com/sites/LegionITDivision/SitePages/Time-Clock.aspx">CLOCK IN / CLOCK OUT</a>
-  <p style="text-align:center;margin-top:28px;font-size:15px;">Main clock down (Microsoft outage)?<br><a href="https://forms.gle/nUWYXxX3jKCVAxh88" style="font-weight:bold;">Use the BACKUP CLOCK</a></p>
-  <p class="small"><a href="get/">Get the Legion Clock app for your phone</a></p>
+
+  <!-- One-time setup (only when this phone has no identity yet) -->
+  <div id="setup" class="hidden">
+    <h1 style="text-align:center;font-size:24px;color:#0e3a9c;margin:16px 0 4px;">TIME CLOCK SETUP</h1>
+    <p class="once">You only set this up once.</p>
+    <label for="fName">Your name</label>
+    <input id="fName" type="text" autocomplete="name">
+    <label for="fCode">Worker code</label>
+    <input id="fCode" type="text" inputmode="numeric" autocomplete="off">
+    <label for="fCompany">Company</label>
+    <input id="fCompany" type="text" autocomplete="organization">
+    <button id="btnSave" class="punch" type="button">SAVE</button>
+    <p id="setupMsg" style="text-align:center;color:#b00020;font-size:14px;min-height:18px;"></p>
+  </div>
+
+  <!-- The clock -->
+  <div id="clock" class="hidden">
+    <div id="workerName"></div>
+    <div id="workerCompany"></div>
+    <div id="statusLine">Loading your clock…</div>
+    <div id="elapsed"></div>
+    <button id="btnIn" class="punch hidden" type="button">CLOCK IN</button>
+    <button id="btnOut" class="punch hidden" type="button">CLOCK OUT</button>
+    <p id="msg"></p>
+    <h2 class="recordTitle">TODAY'S RECORD</h2>
+    <ul id="record"></ul>
+  </div>
+
+  <p class="small">Clock not loading? <a href="https://docs.google.com/forms/d/e/1FAIpQLSf4-q3q2SaLvGLrpnaQqO2gmSKs7gNqlP5jnmpOjuhWmX-hBg/viewform">Use the backup clock</a></p>
+
+<script>
+(function(){
+  "use strict";
+  var FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSf4-q3q2SaLvGLrpnaQqO2gmSKs7gNqlP5jnmpOjuhWmX-hBg/formResponse";
+  var SHEET_URL = "https://docs.google.com/spreadsheets/d/1lCLJRU6gnSBYW0rV6w1ch29OWOiKQD0WvaOi47hPE4M/gviz/tq?tqx=out:json";
+  var E_NAME = "entry.796434630", E_CODE = "entry.486758952", E_ACTION = "entry.1079957024";
+
+  var identity = null;      // {name, code, company}
+  var punches = [];         // confirmed punches for my code, ascending by time: {t:Date, action}
+  var pending = null;       // optimistic punch not yet confirmed: {t:Date, action}
+  var clockedInSince = null;
+  var timerId = null;
+
+  function $(id){ return document.getElementById(id); }
+
+  function b64urlDecode(s){
+    s = s.replace(/-/g,"+").replace(/_/g,"/");
+    while (s.length % 4) s += "=";
+    return decodeURIComponent(escape(window.atob(s)));
+  }
+
+  function loadIdentity(){
+    var params = new URLSearchParams(window.location.search);
+    var t = params.get("t");
+    if (t){
+      try {
+        var parts = b64urlDecode(t).split("|");
+        if (parts.length >= 2 && parts[0] && parts[1]){
+          identity = { name: parts[0].trim(), code: parts[1].trim(), company: (parts[2]||"").trim() };
+          localStorage.setItem("legionClock.name", identity.name);
+          localStorage.setItem("legionClock.code", identity.code);
+          localStorage.setItem("legionClock.company", identity.company);
+        }
+      } catch(e){ /* fall through to stored identity */ }
+      try { history.replaceState(null, "", window.location.pathname); } catch(e){}
+    }
+    if (!identity){
+      var n = localStorage.getItem("legionClock.name"),
+          c = localStorage.getItem("legionClock.code"),
+          co = localStorage.getItem("legionClock.company");
+      if (n && c) identity = { name:n, code:c, company:co||"" };
+    }
+    return identity;
+  }
+
+  function parseGvizDate(v){
+    if (v == null) return null;
+    if (v instanceof Date) return v;
+    var m = /Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/.exec(String(v));
+    if (!m) { var d = new Date(v); return isNaN(d) ? null : d; }
+    return new Date(+m[1], +m[2], +m[3], +(m[4]||0), +(m[5]||0), +(m[6]||0));
+  }
+
+  function cellVal(cell){
+    if (!cell) return "";
+    if (cell.v != null) return cell.v;
+    return cell.f || "";
+  }
+
+  function fetchPunches(){
+    var url = SHEET_URL + "&_cb=" + Date.now();
+    return fetch(url).then(function(r){ return r.text(); }).then(function(txt){
+      var start = txt.indexOf("{"), end = txt.lastIndexOf("}");
+      var data = JSON.parse(txt.substring(start, end + 1));
+      var rows = (data.table && data.table.rows) || [];
+      var mine = [];
+      rows.forEach(function(row){
+        var c = row.c || [];
+        var ts = parseGvizDate(cellVal(c[0]));
+        var code = String(cellVal(c[2])).trim();
+        var action = String(cellVal(c[3])).trim();
+        if (ts && code === identity.code && action) mine.push({ t: ts, action: action });
+      });
+      mine.sort(function(a,b){ return a.t - b.t; });
+      return mine;
+    });
+  }
+
+  function fmtTime(d){
+    var h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? "PM" : "AM";
+    h = h % 12; if (h === 0) h = 12;
+    return h + ":" + (m < 10 ? "0" : "") + m + " " + ap;
+  }
+
+  function fmtElapsed(ms){
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+    function p(n){ return (n < 10 ? "0" : "") + n; }
+    return p(hh) + ":" + p(mm) + ":" + p(ss);
+  }
+
+  function sameDay(a, b){
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  }
+
+  function currentState(){
+    var all = punches.slice();
+    if (pending) all.push(pending);
+    all.sort(function(a,b){ return a.t - b.t; });
+    var last = all[all.length - 1];
+    return { all: all, last: last, clockedIn: !!(last && last.action === "Clock In") };
+  }
+
+  function render(){
+    var st = currentState();
+    $("workerName").textContent = identity.name;
+    $("workerCompany").textContent = identity.company || "";
+    var btnIn = $("btnIn"), btnOut = $("btnOut");
+    if (st.clockedIn){
+      clockedInSince = st.last.t;
+      $("statusLine").textContent = "Clocked in at " + fmtTime(st.last.t);
+      btnIn.classList.add("hidden");
+      btnOut.classList.remove("hidden");
+      startTimer();
+    } else {
+      clockedInSince = null;
+      $("statusLine").textContent = "You are clocked out";
+      btnOut.classList.add("hidden");
+      btnIn.classList.remove("hidden");
+      stopTimer();
+      $("elapsed").textContent = "";
+    }
+    // today's record, newest first
+    var today = new Date();
+    var items = st.all.filter(function(p){ return sameDay(p.t, today); }).slice().reverse();
+    var html = "";
+    items.forEach(function(p){
+      var cls = p.action === "Clock In" ? "actIn" : "actOut";
+      var pend = (pending && p === pending) ? ' <span class="pend">sending…</span>' : "";
+      html += "<li><span>" + fmtTime(p.t) + "</span><span class=\"" + cls + "\">" + p.action + pend + "</span></li>";
+    });
+    $("record").innerHTML = html || '<li><span>No punches yet today</span><span></span></li>';
+  }
+
+  function startTimer(){
+    stopTimer();
+    function tick(){
+      if (clockedInSince) $("elapsed").textContent = fmtElapsed(Date.now() - clockedInSince.getTime());
+    }
+    tick();
+    timerId = setInterval(tick, 1000);
+  }
+  function stopTimer(){ if (timerId){ clearInterval(timerId); timerId = null; } }
+
+  function refresh(keepMsg){
+    return fetchPunches().then(function(mine){
+      punches = mine;
+      // drop pending once the sheet shows a matching punch (same action, within 10 min)
+      if (pending){
+        var found = mine.some(function(p){
+          return p.action === pending.action && Math.abs(p.t - pending.t) < 10 * 60 * 1000;
+        });
+        if (found) pending = null;
+      }
+      render();
+      if (!keepMsg) $("msg").textContent = "";
+    }).catch(function(){
+      render(); // keep optimistic state on screen
+    });
+  }
+
+  function punch(action){
+    var btn = action === "Clock In" ? $("btnIn") : $("btnOut");
+    btn.disabled = true;
+    $("msg").textContent = "Sending…";
+    pending = { t: new Date(), action: action };
+    render();
+    var body = new URLSearchParams();
+    body.append(E_NAME, identity.name);
+    body.append(E_CODE, identity.code);
+    body.append(E_ACTION, action);
+    fetch(FORM_URL, { method: "POST", mode: "no-cors", body: body })
+      .then(function(){
+        $("msg").textContent = action + " recorded at " + fmtTime(pending.t);
+        btn.disabled = false;
+        setTimeout(function(){ refresh(true); }, 4000);
+      })
+      .catch(function(){
+        $("msg").textContent = action + " sent — confirming…";
+        btn.disabled = false;
+        setTimeout(function(){ refresh(true); }, 4000);
+      });
+  }
+
+  function showSetup(){
+    $("setup").classList.remove("hidden");
+    $("clock").classList.add("hidden");
+    $("btnSave").addEventListener("click", function(){
+      var n = $("fName").value.trim(), c = $("fCode").value.trim(), co = $("fCompany").value.trim();
+      if (!n || !c){ $("setupMsg").textContent = "Please enter your name and worker code."; return; }
+      localStorage.setItem("legionClock.name", n);
+      localStorage.setItem("legionClock.code", c);
+      localStorage.setItem("legionClock.company", co);
+      identity = { name: n, code: c, company: co };
+      showClock();
+    });
+  }
+
+  function showClock(){
+    $("setup").classList.add("hidden");
+    $("clock").classList.remove("hidden");
+    $("workerName").textContent = identity.name;
+    $("workerCompany").textContent = identity.company || "";
+    $("btnIn").addEventListener("click", function(){ punch("Clock In"); });
+    $("btnOut").addEventListener("click", function(){ punch("Clock Out"); });
+    refresh(false);
+  }
+
+  if (loadIdentity()) showClock(); else showSetup();
+})();
+</script>
 </body>
 </html>
