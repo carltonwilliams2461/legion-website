@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Get the Legion Clock App</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/clock/favicon-32.png">
+<meta name="theme-color" content="#0e3a9c">
+<style>
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#ffffff;color:#14213d;text-align:center;padding:32px 18px 48px;}
+  img.logo{width:min(420px,88vw);height:auto;}
+  h1{font-size:26px;margin:18px 0 6px;color:#0e3a9c;letter-spacing:.5px;}
+  p{font-size:16px;color:#444;margin:6px 0 22px;}
+  a.btn{display:block;margin:0 auto 10px;max-width:420px;background:#2e9e4f;color:#fff;font-size:22px;font-weight:bold;text-decoration:none;padding:20px 10px;border-radius:12px;}
+  ol.steps{max-width:420px;margin:18px auto 0;text-align:left;font-size:17px;line-height:1.5;color:#14213d;padding-left:24px;}
+  ol.steps li{margin-bottom:12px;}
+  .section{display:none;}
+  .section.show{display:block;}
+  .alt{margin-top:36px;border-top:1px solid #ddd;padding-top:20px;}
+  .alt p{font-size:14px;color:#777;margin:0 0 8px;}
+  .alt a{color:#0e3a9c;font-weight:bold;}
+</style>
+</head>
+<body>
+  <img class="logo" src="/clock/logo.png" alt="Legion Construction Services LLC">
+  <h1>GET THE LEGION CLOCK</h1>
+  <p>Legion Construction Services LLC crew clock.</p>
+
+  <div class="section" id="android">
+    <a class="btn" href="../legion-clock.apk">DOWNLOAD THE LEGION CLOCK APP</a>
+    <ol class="steps">
+      <li>Tap <strong>Download</strong>.</li>
+      <li>Tap the downloaded file.</li>
+      <li>Tap <strong>Install</strong> — the Legion Clock icon lands on your phone. Open it to clock in and out.</li>
+    </ol>
+  </div>
+
+  <div class="section" id="ios">
+    <ol class="steps">
+      <li>Open the <a href="../">clock page</a>.</li>
+      <li>Tap the <strong>Share</strong> button.</li>
+      <li>Tap <strong>"Add to Home Screen"</strong>, then <strong>Add</strong> — the Legion Clock icon lands on your phone.</li>
+    </ol>
+  </div>
+
+  <div class="section" id="other">
+    <p>Open this page on your phone to get the clock.</p>
+  </div>
+
+  <div class="alt" id="alt-android">
+    <p>On an iPhone instead?</p>
+    <a href="#" onclick="showSection('ios');return false;">See the iPhone steps</a>
+  </div>
+  <div class="alt" id="alt-ios" style="display:none;">
+    <p>On an Android phone instead?</p>
+    <a href="#" onclick="showSection('android');return false;">See the Android steps</a>
+  </div>
+
+<script>
+  function showSection(name){
+    ['android','ios','other'].forEach(function(s){
+      document.getElementById(s).classList.toggle('show', s===name);
+    });
+    document.getElementById('alt-android').style.display = (name==='android') ? 'block' : 'none';
+    document.getElementById('alt-ios').style.display = (name==='ios') ? 'block' : 'none';
+  }
+  var ua = navigator.userAgent || '';
+  if (/Android/i.test(ua)) {
+    showSection('android');
+  } else if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+    showSection('ios');
+  } else {
+    showSection('other');
+  }
+</script>
+</body>
+</html>
