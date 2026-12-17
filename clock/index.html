@@ -98,7 +98,7 @@
 
   function loadIdentity(){
     var params = new URLSearchParams(window.location.search);
-    var t = params.get("t");
+    var t = params.get("t") || window.__TWIN_TOKEN__ || null;
     if (t){
       try {
         var parts = b64urlDecode(t).split("|");
